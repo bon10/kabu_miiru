@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { loadHoldingRows, type HoldingRow } from '@/lib/holdings'
 import { holdingFilterOptions, matchesHoldingFilter } from '@/lib/holdings-filter'
 
@@ -11,6 +12,9 @@ import { holdingFilterOptions, matchesHoldingFilter } from '@/lib/holdings-filte
 //   - market / sector: 市場・セクターで絞り込む（sector=__unset__ でセクター未入力の銘柄）。
 //     合計も絞り込んだ銘柄だけで計算する。filterOptions は絞り込む前の銘柄から作る
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const searchParams = request.nextUrl.searchParams
     const includeZero = searchParams.get('includeZero') === 'true'

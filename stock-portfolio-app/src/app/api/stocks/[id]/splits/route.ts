@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { formatDateKey } from '@/lib/date-key'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import {
   assertNoOrphanedSells,
   recalculateStockAggregates,
@@ -36,9 +37,12 @@ function serializeSplit(split: {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id } = await params
     const splits = await prisma.stockSplit.findMany({
@@ -55,6 +59,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id } = await params
     const stockId = parseInt(id)

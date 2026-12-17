@@ -1,11 +1,16 @@
+import type { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { toJpy } from '@/lib/currency'
 
 // 構成比 API。投資額（取得原価）ベースで割合を出す。
 // 金額は円ベース。米国株のドル建て投資額・損益は当日レートで円換算する。
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const [stocks, usdJpyRate] = await Promise.all([
       prisma.stock.findMany({

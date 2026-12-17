@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { toJpyByCurrency } from '@/lib/currency'
 import { dateKeyOf, dateKeyParts, toDateKey } from '@/lib/date-key'
@@ -12,6 +13,9 @@ import { netDividendAmount, toNullableNumber } from '@/lib/dividend'
 // 金額は手取り（受取金額）基準（ADR 0015）。受取金額を持たない旧レコードは税引前で代用する。
 // 税引前合計・税額合計も併せて返し、手取りとの差を画面で示せるようにしている。
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const searchParams = request.nextUrl.searchParams
     const yearParam = searchParams.get('year')

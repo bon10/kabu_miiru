@@ -1,12 +1,16 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { dateKeyOf, dateKeyParts, toDateKey } from '@/lib/date-key'
 import { isUsStock, toJpy, toJpyByCurrency } from '@/lib/currency'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { netDividendAmount, toNullableNumber } from '@/lib/dividend'
 
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const searchParams = request.nextUrl.searchParams
     const period = searchParams.get('period') || 'month'

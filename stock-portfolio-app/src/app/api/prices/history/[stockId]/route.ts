@@ -1,12 +1,16 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { dateKeyParts, formatDateKey, startOfWeekKey, toDateKey } from '@/lib/date-key'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ stockId: string }> }
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { stockId: stockIdStr } = await params
     const stockId = parseInt(stockIdStr)

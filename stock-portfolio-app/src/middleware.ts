@@ -1,16 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
-import { createErrorResponse } from '@/lib/api-response'
+import { createUnauthorizedResponse } from '@/lib/api-session'
 
 // 未認証アクセスの遮断（ADR 0011）。
 //
 // 画面と業務 API をまとめて保護する。画面はログイン画面へ誘導し、API は
 // 画面用 fetch の呼び出し元が結果を判別できるよう HTML ではなく 401 JSON を返す。
 //
-// ログイン済みかどうかの判定は、この middleware の getToken だけが行う。
+// 画面についてのログイン済みかどうかの判定は、この middleware の getToken だけが行う。
 // ログイン画面側にも判定を置くと（getServerSession など）、両者が食い違ったときに
 // middleware が /login へ送り、/login が / へ送り返して無限リダイレクトになる。
-// その状態では画面もエラーも表示されず原因を追えないため、判定は 1 か所に閉じる。
+// その状態では画面もエラーも表示されず原因を追えないため、判定は 1 か所に閉じる（ADR 0014）。
+//
+// 業務 API のハンドラは、ここを通ったあとに同じ getToken で確かめ直す
+// （checkApiSession、ADR 0025）。middleware がすり抜けられてもデータを返さないため。
 
 export async function middleware(request: NextRequest) {
   const token = await getToken({
@@ -54,10 +57,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (request.nextUrl.pathname.startsWith('/api/')) {
-    return NextResponse.json(
-      createErrorResponse('UNAUTHORIZED', 'ログインが必要です'),
-      { status: 401 },
-    )
+    return createUnauthorizedResponse()
   }
 
   // ログイン後に元の画面へ戻れるよう、遷移先を callbackUrl として渡す。

@@ -5,6 +5,7 @@ import { toDateKey } from '@/lib/date-key'
 import { isUsStock, toJpy } from '@/lib/currency'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { createMissingSnapshots } from '@/lib/fundamental-store'
 import {
   assertNoOrphanedSells,
@@ -14,6 +15,9 @@ import {
 } from '@/lib/stock-aggregation'
 
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const searchParams = request.nextUrl.searchParams
     const stockId = searchParams.get('stockId')
@@ -110,6 +114,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const body = await request.json()
 

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { formatDateKey } from '@/lib/date-key'
 import { loadFundamentalChecks } from '@/lib/fundamental-store'
 
@@ -12,6 +13,9 @@ import { loadFundamentalChecks } from '@/lib/fundamental-store'
 // values は項目ごとの数字と「今、基準を満たすか」で、銘柄をどうするかは言わない。
 // 購入時の値（ADR 0021）は values の列に残すが、判定には使わない。
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const stockId = Number(request.nextUrl.searchParams.get('stockId'))
     const rows = await loadFundamentalChecks(

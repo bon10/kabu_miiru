@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import {
   assertNoOrphanedSells,
   recalculateStockAggregates,
@@ -15,9 +16,12 @@ import { assertTransactionEditAllowed } from '@/lib/settings'
 // 日次終値は戻さない。Yahoo が返す現在の値に置き換えただけで、分割の登録が
 // 誤りだった場合も終値そのものは正しいため。
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string; splitId: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const forbidden = await assertTransactionEditAllowed()
     if (forbidden) return forbidden

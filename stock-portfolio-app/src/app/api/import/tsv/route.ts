@@ -6,9 +6,13 @@ import {
   createErrorResponse,
   handleApiError,
 } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { getMarketFromCode } from '@/lib/utils'
 
 export async function POST(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File

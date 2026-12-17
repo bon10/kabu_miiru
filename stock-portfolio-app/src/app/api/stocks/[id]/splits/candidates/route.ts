@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { formatDateKey } from '@/lib/date-key'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { TRANSACTION_REPLAY_ORDER } from '@/lib/stock-aggregation'
 import {
   chartRangeCovering,
@@ -15,9 +16,12 @@ import {
 // Yahoo から取れなかったときも 200 で候補なしを返し、理由を fetchError に入れる。
 // 候補は手入力の補助であり、取れなくても手入力での登録は続けられるため。
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id } = await params
     const stock = await prisma.stock.findUnique({

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { toDateKey } from '@/lib/date-key'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import {
   assertNoOrphanedSells,
   recalculateStockAggregates,
@@ -10,9 +11,12 @@ import {
 import { assertTransactionEditAllowed } from '@/lib/settings'
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id } = await params
     const transaction = await prisma.transaction.findUnique({
@@ -51,9 +55,12 @@ export async function GET(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const forbidden = await assertTransactionEditAllowed()
     if (forbidden) return forbidden
@@ -95,6 +102,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const forbidden = await assertTransactionEditAllowed()
     if (forbidden) return forbidden
