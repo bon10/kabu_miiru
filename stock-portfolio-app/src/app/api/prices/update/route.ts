@@ -1,12 +1,16 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { fetchStockPrice, getCurrentMarketSession } from '@/lib/stock-price'
 import { updateSectorIfNeeded } from '@/lib/sector'
 import { createMissingSnapshots, refreshFundamentalIfStale } from '@/lib/fundamental-store'
 import { calculateProfitLoss } from '@/lib/utils'
 
 export async function POST(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const body = await request.json().catch(() => ({}))
     const stockIds = body.stockIds

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { getMarketFromCode } from '@/lib/utils'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { toJpy } from '@/lib/currency'
@@ -11,6 +12,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id: idStr } = await params
     const id = parseInt(idStr)
@@ -99,6 +103,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id: idStr } = await params
     const id = parseInt(idStr)
@@ -168,6 +175,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const { id: idStr } = await params
     const id = parseInt(idStr)

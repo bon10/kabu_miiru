@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { getMarketFromCode } from '@/lib/utils'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { toJpy } from '@/lib/currency'
@@ -8,6 +9,9 @@ import { dividendYieldOf, expectedAnnualDividendOf } from '@/lib/expected-divide
 import { Prisma } from '@prisma/client'
 
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const searchParams = request.nextUrl.searchParams
     const includeZero = searchParams.get('includeZero') === 'true'
@@ -87,6 +91,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const body = await request.json()
 

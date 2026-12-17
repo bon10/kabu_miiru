@@ -26,7 +26,8 @@ servers:
     description: 本番環境
 
 # 既定で画面のセッション Cookie を要求する（ADR 0011）。
-# 未認証の呼び出しは middleware が 401（UNAUTHORIZED）を返し、各エンドポイントには到達しない。
+# 未認証の呼び出しは middleware が 401（UNAUTHORIZED）を返す。middleware がすり抜けられた場合も、
+# 各エンドポイントのハンドラが同じ判定で 401 を返す（ADR 0025）。
 # バッチだけは cron から呼ばれるため、エンドポイント側で ApiKeyAuth に上書きしている。
 security:
   - SessionCookie: []

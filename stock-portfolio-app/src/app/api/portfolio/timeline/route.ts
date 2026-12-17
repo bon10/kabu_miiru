@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { createSuccessResponse, createErrorResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { buildPortfolioTimeline } from '@/lib/portfolio-timeline'
 import { isTimelineRange, TIMELINE_RANGES } from '@/lib/timeline-range'
 
@@ -17,6 +18,9 @@ import { isTimelineRange, TIMELINE_RANGES } from '@/lib/timeline-range'
 // 「今日」の判定はサーバーのローカル暦日に依存するため、期間の解決はサーバー側で行う。
 // 起点日（ADR 0008）より前は保有が不明なため返さない。
 export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     const rangeParam = request.nextUrl.searchParams.get('range') ?? '1y'
 

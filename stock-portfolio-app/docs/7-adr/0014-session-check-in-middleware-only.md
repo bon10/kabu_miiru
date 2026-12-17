@@ -4,6 +4,8 @@
 
 Accepted (2026-08-26)
 
+業務 API については [ADR 0025](0025-session-check-in-business-api.md) で変更（2026-12-16）。業務 API のハンドラも、middleware と同じ `getToken` でログイン済みかを確かめる。画面（サーバーコンポーネント）に 2 つ目の判定を置かないという本 ADR の決定は変わらない。
+
 ## Context
 
 2026-08-26、本番（Vercel + カスタムドメイン）でログイン直後に `ERR_TOO_MANY_REDIRECTS` が発生した。ローカルでは再現せず、**原因を特定できないまま解消した**。
@@ -89,3 +91,4 @@ Accepted (2026-08-26)
 - [ADR 0011 ログインは Google のみ・許可メールアドレス 1 件・JWT セッションで実装する](0011-single-user-google-login.md)（未認証遮断を middleware で行う判断の元）
 - [ADR 0013 本番は Vercel + TiDB Cloud Starter に置き、日次バッチは Vercel Cron で回す](0013-deploy-vercel-tidb.md)（事象が起きた本番環境）
 - [`docs/deployment.md`](../deployment.md) 「ログインできない場合」の切り分け手順
+- [ADR 0025 業務 API のハンドラでもログイン済みかを確かめる](0025-session-check-in-business-api.md)（本 ADR の「判定は middleware だけ」を業務 API について変更したもの）

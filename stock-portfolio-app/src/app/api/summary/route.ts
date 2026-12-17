@@ -1,5 +1,7 @@
+import type { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createSuccessResponse, handleApiError } from '@/lib/api-response'
+import { checkApiSession } from '@/lib/api-session'
 import { getCurrentUsdJpyRate } from '@/lib/exchange-rate'
 import { toJpy, toJpyByCurrency } from '@/lib/currency'
 import { dateKeyOf, dateKeyParts, toDateKey } from '@/lib/date-key'
@@ -11,7 +13,10 @@ import { expectedAnnualDividendOf } from '@/lib/expected-dividend'
 //   - expectedAnnualDividend: 予想年間配当（1株配当金 × 保有株数、BR-200）
 //   - ytdDividendReceived: YTD 配当（実際に受け取った手取り額、DividendHistory 由来、ADR 0004 / 0015）
 // 金額は全て円ベース。米国株のドル建て値は当日の USD/JPY レートで円換算する。
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const unauthorized = await checkApiSession(request)
+  if (unauthorized) return unauthorized
+
   try {
     // YTD の年の境目は JST の暦日で判定する（ADR 0004 / 0012）
     const yearStart = dateKeyOf(dateKeyParts(toDateKey(new Date())).year, 0, 1)
