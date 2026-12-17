@@ -35,7 +35,7 @@
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-prettier": "^5.5.0",
     "lucide-react": "^0.522.0",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "next-auth": "^4.24.15",
     "node-fetch": "^3.3.2",
     "prettier": "^3.5.3",
@@ -56,7 +56,7 @@
     "@types/react-dom": "^19",
     "agentation": "^3.0.2",
     "eslint": "^9",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "15.5.31",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10"
