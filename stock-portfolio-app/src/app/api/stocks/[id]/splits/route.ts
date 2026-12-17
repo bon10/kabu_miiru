@@ -9,7 +9,12 @@ import {
   TransactionOrderError,
 } from '@/lib/stock-aggregation'
 import { replaceDailyClosesBefore } from '@/lib/daily-price'
-import { chartRangeCovering, fetchYahooSplitHistory, parseSplitInput } from '@/lib/stock-split'
+import {
+  chartRangeCovering,
+  fetchYahooSplitHistory,
+  findSplitSizedJumps,
+  parseSplitInput,
+} from '@/lib/stock-split'
 
 // 銘柄の株式分割・併合（ADR 0024）。銘柄詳細画面から呼ぶ。
 // GET は登録済みの分割の一覧、POST は分割の登録。
@@ -101,6 +106,25 @@ export async function POST(
           createErrorResponse(
             'PRICE_FETCH_FAILED',
             `分割日より前の日次終値を取り直せなかったため、分割を登録しませんでした（${closes.error}）。時間をおいてもう一度登録してください。`,
+          ),
+          { status: 502 },
+        )
+      }
+
+      // Yahoo が換算済みの日と換算されていない日を混ぜて返すことがある（1328.T、
+      // 2026-12-16）。その値で置き換えると推移の評価額が比率ぶんずれるため、
+      // 取り直せなかったときと同じく登録ごと差し戻す
+      const jumps = findSplitSizedJumps(closes.closes, toShares / fromShares)
+      if (jumps.length > 0) {
+        const first = jumps[0]
+        return Response.json(
+          createErrorResponse(
+            'INCONSISTENT_PRICE_DATA',
+            `Yahoo の日次終値が分割で正しく換算されていないため、分割を登録しませんでした（${formatDateKey(first.from.priceDate)} の ${first.from.close} から ${formatDateKey(first.to.priceDate)} の ${first.to.close} へ跳んでいます）。Yahoo 側のデータが直るまで、時間をおいてもう一度登録してください。`,
+            jumps.map((j) => ({
+              from: { date: formatDateKey(j.from.priceDate), close: j.from.close },
+              to: { date: formatDateKey(j.to.priceDate), close: j.to.close },
+            })),
           ),
           { status: 502 },
         )

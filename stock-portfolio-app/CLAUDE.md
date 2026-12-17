@@ -111,7 +111,7 @@ pnpm test:watch             # 変更監視でループ実行（TDD用）
 - `PUT /api/stocks/[id]` - 株式情報の更新
 - `DELETE /api/stocks/[id]` - 株式の削除
 - `GET /api/stocks/[id]/splits` - 登録済みの株式分割・併合の一覧（ADR 0024）
-- `POST /api/stocks/[id]/splits` - 株式分割・併合の登録。保有株数・平均取得単価を再計算し、分割日より前の日次終値を Yahoo から取り直して置き換える（取り直せなければ登録しない）
+- `POST /api/stocks/[id]/splits` - 株式分割・併合の登録。保有株数・平均取得単価を再計算し、分割日より前の日次終値を Yahoo から取り直して置き換える（取り直せないとき、または取り直した値に分割の比率ほどの 1 日の跳びがあるときは登録しない）
 - `DELETE /api/stocks/[id]/splits/[splitId]` - 株式分割・併合の削除（取引履歴の編集・削除と同じ設定で許可）
 - `GET /api/stocks/[id]/splits/candidates` - Yahoo が返す未登録の分割の候補（登録はしない）
 
