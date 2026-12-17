@@ -318,7 +318,10 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '502':
-          description: 分割日より前の日次終値を Yahoo Finance から取り直せなかった（PRICE_FETCH_FAILED）。分割は登録されない
+          description: |
+            分割は登録されない。次のどちらか
+            - 分割日より前の日次終値を Yahoo Finance から取り直せなかった（PRICE_FETCH_FAILED）
+            - 取り直した日次終値に、隣り合う 2 日の間で分割の比率ほどの跳びがあった（INCONSISTENT_PRICE_DATA）。Yahoo が分割で換算済みの日と換算されていない日を混ぜて返したとみなす。`error.details` に跳んだ箇所（`from` / `to` の日付と終値）が入る
           content:
             application/json:
               schema:

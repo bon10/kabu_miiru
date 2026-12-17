@@ -124,6 +124,39 @@ export function parseSplitInput(
   return { ok: true, value: { splitDate, fromShares, toShares, memo } }
 }
 
+// 分割で換算されていない日次終値を見分けるための、1 日の値動きの下限（30%）。
+// 比率が 1 に近い分割（10 株 → 11 株など）では、比率の半分を基準にすると普通の
+// 値動きまで跳びとして拾い、登録できなくなるため。そうした分割では換算漏れを
+// 値動きと見分けられないことを受け入れる。
+const MIN_JUMP_LOG = Math.log(1.3)
+
+export interface CloseJump {
+  from: DailyClose
+  to: DailyClose
+}
+
+// 日次終値の系列から、隣り合う 2 日の間で分割の比率ほど値が跳んでいる箇所を返す純粋関数。
+// closes は日付の昇順であること。ratio は 分割後の株数 ÷ 分割前の株数。
+//
+// Yahoo が返す日次終値は過去の日のぶんも現在の株数の基準に換算済みのはずだが
+// （docs/external-apis.md）、1328.T では換算済みの日と換算されていない日が混ざって
+// 返った（2026-12-16）。そうした値で保存済みの日次終値を置き換えると、推移の評価額が
+// 比率ぶんずれる。分割登録 API はこの関数で跳びを見つけたら登録を差し戻す（ADR 0024）。
+//
+// 1 日の変化の対数が、0（値動きなし）より ±log(ratio)（換算漏れ）に近ければ跳びとみなす。
+// ただし MIN_JUMP_LOG 未満の変化は跳びとみなさない。
+export function findSplitSizedJumps(closes: DailyClose[], ratio: number): CloseJump[] {
+  const threshold = Math.max(Math.abs(Math.log(ratio)) / 2, MIN_JUMP_LOG)
+  const jumps: CloseJump[] = []
+  for (let i = 1; i < closes.length; i++) {
+    const from = closes[i - 1]
+    const to = closes[i]
+    if (from.close <= 0 || to.close <= 0) continue
+    if (Math.abs(Math.log(to.close / from.close)) > threshold) jumps.push({ from, to })
+  }
+  return jumps
+}
+
 export type YahooSplitHistory =
   | { success: true; splits: SplitTerms[]; closes: DailyClose[] }
   | { success: false; error: string }

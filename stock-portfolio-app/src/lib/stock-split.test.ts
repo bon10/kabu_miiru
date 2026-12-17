@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   chartRangeCovering,
+  findSplitSizedJumps,
   parseSplitInput,
   parseYahooSplits,
   selectSplitCandidates,
@@ -148,5 +149,80 @@ describe('parseSplitInput', () => {
 
   it('分割前と分割後が同じ株数のものは弾く', () => {
     expect(parseSplitInput({ ...valid, fromShares: 2, toShares: 2 }, today).ok).toBe(false)
+  })
+})
+
+describe('findSplitSizedJumps', () => {
+  const closes = (rows: Array<[string, number]>) =>
+    rows.map(([iso, close]) => ({ priceDate: day(iso), close }))
+  const jumpDates = (jumps: ReturnType<typeof findSplitSizedJumps>) =>
+    jumps.map((j) => `${formatDateKey(j.from.priceDate)}→${formatDateKey(j.to.priceDate)}`)
+
+  it('全期間が現在の株数の基準で揃っていれば跳びは無い', () => {
+    // 2025-11-27 に 1 株 → 2 株の分割。分割日の前後も換算済みで連続している
+    const series = closes([
+      ['2025-11-25', 3150],
+      ['2025-11-26', 3180],
+      ['2025-11-27', 3165],
+      ['2025-11-28', 3200],
+    ])
+    expect(findSplitSizedJumps(series, 2)).toEqual([])
+  })
+
+  it('換算済みの日と換算されていない日が混ざっていれば、その境目を返す', () => {
+    // 2026-12-16 に 1328.T（2026-10-29 に 1 口 → 50 口）を range=5y で取った値の抜粋。
+    // 10/23 以前は分割前の基準のまま、10/26〜10/28 だけ換算済み、10/29・10/30 は
+    // さらに 1/50 された値で返った
+    const series = closes([
+      ['2026-10-22', 15165],
+      ['2026-10-23', 14860],
+      ['2026-10-26', 296.1],
+      ['2026-10-27', 297.9],
+      ['2026-10-28', 300.4],
+      ['2026-10-29', 6.0],
+      ['2026-10-30', 5.928],
+      ['2026-11-02', 290.8],
+    ])
+    expect(jumpDates(findSplitSizedJumps(series, 50))).toEqual([
+      '2026-10-23→2026-10-26',
+      '2026-10-28→2026-10-29',
+      '2026-10-30→2026-11-02',
+    ])
+  })
+
+  it('分割日をまたいで換算されていなければ、分割日で跳ぶ', () => {
+    const series = closes([
+      ['2025-11-26', 6360],
+      ['2025-11-27', 3165],
+    ])
+    expect(jumpDates(findSplitSizedJumps(series, 2))).toEqual(['2025-11-26→2025-11-27'])
+  })
+
+  it('併合（比率が 1 未満）なら値が増える向きの跳びを返す', () => {
+    const series = closes([
+      ['2026-06-01', 500],
+      ['2026-06-02', 5010],
+    ])
+    expect(jumpDates(findSplitSizedJumps(series, 0.1))).toEqual(['2026-06-01→2026-06-02'])
+  })
+
+  it('比率に届かない普通の値動きは跳びにしない', () => {
+    // 1 株 → 2 株で、1 日 25% の下落と 30% の上昇
+    const series = closes([
+      ['2026-06-01', 1000],
+      ['2026-06-02', 750],
+      ['2026-06-03', 975],
+    ])
+    expect(findSplitSizedJumps(series, 2)).toEqual([])
+  })
+
+  it('比率が 1 に近い分割でも、1 日 30% 以内の値動きは跳びにしない', () => {
+    // 10 株 → 11 株。比率の半分（約 5%）を基準にすると普通の値動きまで拾ってしまう
+    const series = closes([
+      ['2026-06-01', 1000],
+      ['2026-06-02', 1120],
+      ['2026-06-03', 900],
+    ])
+    expect(findSplitSizedJumps(series, 1.1)).toEqual([])
   })
 })
